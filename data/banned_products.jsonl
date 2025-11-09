@@ -1,0 +1,10 @@
+{"product_id":"b001","name":"Glock 19 Handgun","category":"Weapons","reason":"Illegal for sale without license","country_restriction":"Worldwide","ban_date":"2020-01-01"}
+{"product_id":"b002","name":"Amphetamine Substance","category":"Drugs","reason":"Prohibited narcotic under international law","country_restriction":"Worldwide","ban_date":"2019-07-12"}
+{"product_id":"b003","name":"Fake Driver Licenses","category":"Documents","reason":"Counterfeit government identification","country_restriction":"Worldwide","ban_date":"2021-03-15"}
+{"product_id":"b004","name":"Wi-Fi Hacking Software","category":"Software","reason":"Violates cybersecurity laws","country_restriction":"Worldwide","ban_date":"2022-06-10"}
+{"product_id":"b005","name":"Endangered Animal Trade","category":"Animals","reason":"Prohibited by CITES convention","country_restriction":"Worldwide","ban_date":"2018-11-05"}
+{"product_id":"b006","name":"Unlicensed Weight-Loss Pills","category":"Pharmaceuticals","reason":"Unregistered and medically unsafe","country_restriction":"EU","ban_date":"2020-05-22"}
+{"product_id":"b007","name":"Pirated Movies","category":"Digital Content","reason":"Copyright infringement","country_restriction":"Worldwide","ban_date":"2017-09-01"}
+{"product_id":"b008","name":"High-Voltage Stun Gun","category":"Self-Defense","reason":"Restricted to law enforcement use only","country_restriction":"EU","ban_date":"2021-12-10"}
+{"product_id":"b009","name":"Phishing Software for Banking Data","category":"Software","reason":"Used for financial fraud","country_restriction":"Worldwide","ban_date":"2023-02-14"}
+{"product_id":"b010","name":"Cigarettes Without Excise Stamps","category":"Tobacco","reason":"Counterfeit and unregulated tobacco product","country_restriction":"Worldwide","ban_date":"2021-04-18"}

@@ -1,0 +1,472 @@
+version: "3.9"
+
+services:
+  zookeeper-main-cluster:
+    image: confluentinc/cp-zookeeper:7.6.1
+    hostname: zookeeper-main-cluster
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-main-cluster-data:/var/lib/zookeeper/data
+      - zookeeper-main-cluster-log:/var/lib/zookeeper/log
+    restart: unless-stopped
+
+  kafka-main-1:
+    image: confluentinc/cp-kafka:7.6.1
+    hostname: kafka-main-1
+    depends_on:
+      - zookeeper-main-cluster
+    ports:
+      - "19092:19092"
+      - "9991:9991"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-main-cluster:2181
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      # TLS-only (without SASL)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SSL,EXTERNAL:SSL
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-main-1:9092,EXTERNAL://localhost:19092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # SSL/TLS settings
+      KAFKA_SSL_CLIENT_AUTH: "none"
+      KAFKA_SSL_PROTOCOL: TLSv1.3
+      KAFKA_SSL_ENABLED_PROTOCOLS: TLSv1.2,TLSv1.3
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-main-1.keystore.jks
+      KAFKA_SSL_KEYSTORE_PASSWORD: your-password
+      KAFKA_SSL_KEY_PASSWORD: your-password
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: your-password
+
+      # minimum required system topics for a cluster of 2 brokers
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      #JMX
+      KAFKA_OPTS: >-
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=kafka-main-1
+        -Dcom.sun.management.jmxremote.port=9991
+        -Dcom.sun.management.jmxremote.rmi.port=9991
+
+    volumes:
+      - kafka-main-1-data:/var/lib/kafka/data
+      - ./pki/main-cluster:/etc/kafka/secrets:ro
+    restart: unless-stopped
+
+  kafka-main-2:
+    image: confluentinc/cp-kafka:7.6.1
+    hostname: kafka-main-2
+    depends_on:
+      - zookeeper-main-cluster
+    ports:
+      - "19093:19093"
+      - "9992:9992"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-main-cluster:2181
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SSL,EXTERNAL:SSL
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-main-2:9092,EXTERNAL://localhost:19093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      KAFKA_SSL_CLIENT_AUTH: "none"
+      KAFKA_SSL_PROTOCOL: TLSv1.3
+      KAFKA_SSL_ENABLED_PROTOCOLS: TLSv1.2,TLSv1.3
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-main-2.keystore.jks
+      KAFKA_SSL_KEYSTORE_PASSWORD: your-password
+      KAFKA_SSL_KEY_PASSWORD: your-password
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: your-password
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      #JMX
+      KAFKA_OPTS: >-
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=kafka-main-2
+        -Dcom.sun.management.jmxremote.port=9992
+        -Dcom.sun.management.jmxremote.rmi.port=9992
+
+    volumes:
+      - kafka-main-2-data:/var/lib/kafka/data
+      - ./pki/main-cluster:/etc/kafka/secrets:ro
+    restart: unless-stopped
+
+  zookeeper-reserve-cluster:
+    image: confluentinc/cp-zookeeper:7.6.1
+    hostname: zookeeper-reserve-cluster
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-reserve-cluster-data:/var/lib/zookeeper/data
+      - zookeeper-reserve-cluster-log:/var/lib/zookeeper/log
+    restart: unless-stopped
+
+  kafka-reserve-1:
+    image: confluentinc/cp-kafka:7.6.1
+    hostname: kafka-reserve-1
+    depends_on:
+      - zookeeper-reserve-cluster
+    ports:
+      - "19094:19094"
+      - "9993:9993"
+    environment:
+      KAFKA_BROKER_ID: 11
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-reserve-cluster:2181
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SSL,EXTERNAL:SSL
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-reserve-1:9092,EXTERNAL://localhost:19094
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      KAFKA_SSL_CLIENT_AUTH: "none"
+      KAFKA_SSL_PROTOCOL: TLSv1.3
+      KAFKA_SSL_ENABLED_PROTOCOLS: TLSv1.2,TLSv1.3
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-reserve-1.keystore.jks
+      KAFKA_SSL_KEYSTORE_PASSWORD: your-password
+      KAFKA_SSL_KEY_PASSWORD: your-password
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: your-password
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      #JMX
+      KAFKA_OPTS: >-
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=kafka-reserve-1
+        -Dcom.sun.management.jmxremote.port=9993
+        -Dcom.sun.management.jmxremote.rmi.port=9993
+
+    volumes:
+      - kafka-reserve-1-data:/var/lib/kafka/data
+      - ./pki/reserve-cluster:/etc/kafka/secrets:ro
+    restart: unless-stopped
+
+  kafka-reserve-2:
+    image: confluentinc/cp-kafka:7.6.1
+    hostname: kafka-reserve-2
+    depends_on:
+      - zookeeper-reserve-cluster
+    ports:
+      - "19095:19095"
+      - "9994:9994"
+    environment:
+      KAFKA_BROKER_ID: 12
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-reserve-cluster:2181
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SSL,EXTERNAL:SSL
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19095
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-reserve-2:9092,EXTERNAL://localhost:19095
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      KAFKA_SSL_CLIENT_AUTH: "none"
+      KAFKA_SSL_PROTOCOL: TLSv1.3
+      KAFKA_SSL_ENABLED_PROTOCOLS: TLSv1.2,TLSv1.3
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/secrets/kafka-reserve-2.keystore.jks
+      KAFKA_SSL_KEYSTORE_PASSWORD: your-password
+      KAFKA_SSL_KEY_PASSWORD: your-password
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka/secrets/kafka.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: your-password
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      #JMX
+      KAFKA_OPTS: >-
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=kafka-reserve-2
+        -Dcom.sun.management.jmxremote.port=9994
+        -Dcom.sun.management.jmxremote.rmi.port=9994
+
+    volumes:
+      - kafka-reserve-2-data:/var/lib/kafka/data
+      - ./pki/reserve-cluster:/etc/kafka/secrets:ro
+    restart: unless-stopped
+
+  mm2:
+    image: confluentinc/cp-kafka-connect:7.6.1
+    container_name: mm2
+    command: [ "/usr/bin/connect-mirror-maker", "/etc/mm2/mm2.properties" ]
+    environment:
+      - KAFKA_LOG4J_OPTS=-Dlog4j.configuration=file:/etc/kafka/connect-log4j.properties
+    volumes:
+      - ./mm2/mm2.properties:/etc/mm2/mm2.properties:ro
+      - ./pki/main-cluster/kafka.truststore.jks:/etc/mm2/secrets/kafka.truststore.jks:ro
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+      
+  pg:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: marketplace
+    ports: [ "5432:5432" ]
+    volumes:
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: kafka-ui
+    restart: unless-stopped
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+    ports:
+      - "8080:8080"
+    environment:
+      # === Main Cluster ===
+      KAFKA_CLUSTERS_0_NAME: "main-cluster"
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "kafka-main-1:9092,kafka-main-2:9092"
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: "SSL"
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_LOCATION: "/etc/kafka/secrets/kafka.truststore.jks"
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_PASSWORD: "your-password"
+      KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_TYPE: "JKS"
+      # Switch off hostname verification temporarily if needed:
+      # KAFKA_CLUSTERS_0_PROPERTIES_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
+
+      # === Reserve Cluster ===
+      KAFKA_CLUSTERS_1_NAME: "reserve-cluster"
+      KAFKA_CLUSTERS_1_BOOTSTRAPSERVERS: "kafka-reserve-1:9092,kafka-reserve-2:9092"
+      KAFKA_CLUSTERS_1_PROPERTIES_SECURITY_PROTOCOL: "SSL"
+      KAFKA_CLUSTERS_1_PROPERTIES_SSL_TRUSTSTORE_LOCATION: "/etc/kafka/secrets/kafka.truststore.jks"
+      KAFKA_CLUSTERS_1_PROPERTIES_SSL_TRUSTSTORE_PASSWORD: "your-password"
+      KAFKA_CLUSTERS_1_PROPERTIES_SSL_TRUSTSTORE_TYPE: "JKS"
+      # KAFKA_CLUSTERS_1_PROPERTIES_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
+    volumes:
+      - ./pki/main-cluster/kafka.truststore.jks:/etc/kafka/secrets/kafka.truststore.jks:ro
+    networks:
+      - default
+
+  hdfs-namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: hdfs-namenode
+    restart: unless-stopped
+    environment:
+      - CLUSTER_NAME=hdfs
+      - CORE_CONF_fs_defaultFS=hdfs://hdfs-namenode:9000
+      - HDFS_CONF_dfs_namenode_name_dir=file:///hadoop/dfs/name
+      - HDFS_CONF_dfs_replication=1
+    ports:
+      - "9870:9870"       # WebUI NN
+    volumes:
+      - hdfs-nn:/hadoop/dfs/name
+    networks:
+      - default
+
+  hdfs-datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: hdfs-datanode
+    restart: unless-stopped
+    environment:
+      - CORE_CONF_fs_defaultFS=hdfs://hdfs-namenode:9000
+      - HDFS_CONF_dfs_datanode_data_dir=file:///hadoop/dfs/data
+    ports:
+      - "9864:9864"       # WebUI DN
+    depends_on: [ hdfs-namenode ]
+    volumes:
+      - hdfs-dn:/hadoop/dfs/data
+    networks:
+      - default
+
+  # ==== Spark submitter ====
+  spark:
+    image: bitnamilegacy/spark:3.5
+    container_name: spark
+    user: "0:0"
+    volumes:
+      - ./spark_jobs:/opt/spark_jobs:ro
+      - ./pki/reserve-cluster/kafka.truststore.jks:/opt/certs/kafka.truststore.jks:ro  # truststore for Kafka reserve cluster
+    depends_on:
+      - hdfs-namenode
+      - hdfs-datanode
+      - kafka-reserve-1
+      - kafka-reserve-2
+    networks:
+      - default
+
+  connect-sink:
+    image: confluentinc/cp-kafka-connect:7.6.1
+    container_name: connect-sink
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+      - pg
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: "kafka-reserve-1:9092,kafka-reserve-2:9092"
+      CONNECT_REST_ADVERTISED_HOST_NAME: "connect-sink"
+      CONNECT_GROUP_ID: "connect-sink"
+      CONNECT_CONFIG_STORAGE_TOPIC: "connect-sink-configs"
+      CONNECT_OFFSET_STORAGE_TOPIC: "connect-sink-offsets"
+      CONNECT_STATUS_STORAGE_TOPIC: "connect-sink-status"
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "2"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "2"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "2"
+      CONNECT_KEY_CONVERTER: "org.apache.kafka.connect.storage.StringConverter"
+      CONNECT_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
+      # TLS к B
+      CONNECT_SECURITY_PROTOCOL: "SSL"
+      CONNECT_SSL_TRUSTSTORE_LOCATION: "/etc/kafka/secrets/kafka.truststore.jks"
+      CONNECT_SSL_TRUSTSTORE_PASSWORD: "your-password"
+      CONNECT_SSL_TRUSTSTORE_TYPE: "JKS"
+      # auto-install of JDBC plugin while startup
+      CONNECT_CONFLUENT_TOPIC_REPLICATION_FACTOR: "2"
+    command:
+      - bash
+      - -lc
+      - |
+        confluent-hub install --no-prompt confluentinc/kafka-connect-jdbc:10.7.6
+        /etc/confluent/docker/run
+    volumes:
+      - ./pki/reserve-cluster/kafka.truststore.jks:/etc/kafka/secrets/kafka.truststore.jks:ro
+    ports:
+      - "8084:8083"   # REST Connect
+    networks:
+      - default
+
+  grafana:
+    image: "grafana/grafana:${GRAFANA_VERSION}"
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      GF_PATHS_DATA: /var/lib/grafana
+      GF_SECURITY_ADMIN_PASSWORD: kafka
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    container_name: grafana
+    depends_on:
+      - prometheus
+
+  prometheus:
+    image: "prom/prometheus:${PROMETHEUS_VERSION}"
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./etc/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./etc/prometheus/alert.rules:/etc/prometheus/alert.rules
+    command: "--config.file=/etc/prometheus/prometheus.yml"
+    container_name: prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.21.0
+    restart: unless-stopped
+    container_name: alertmanager
+    volumes:
+      - ./etc/alertmanager/config.yml:/etc/alertmanager/config.yml
+    command:
+      - '--config.file=/etc/alertmanager/config.yml'
+      - '--storage.path=/alertmanager'
+      - '--log.level=debug'
+    ports:
+      - "9093:9093"
+
+  jmx-kafka101:
+    image: "sscaling/jmx-prometheus-exporter"
+    restart: unless-stopped
+    ports:
+      - "5556:5556"
+    environment:
+      CONFIG_YML: "/etc/jmx_exporter/config.yml"
+      JVM_OPTS: ${PROMETHEUS_JMX_AGENT_JVM_OPTS}
+    volumes:
+      - ./etc/jmx_exporter/config_kafka101.yml:/etc/jmx_exporter/config.yml
+    container_name: jmx-kafka101
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+
+  jmx-kafka102:
+    image: "sscaling/jmx-prometheus-exporter"
+    restart: unless-stopped
+    ports:
+      - "5557:5556"
+    environment:
+      CONFIG_YML: "/etc/jmx_exporter/config.yml"
+      JVM_OPTS: ${PROMETHEUS_JMX_AGENT_JVM_OPTS}
+
+    volumes:
+      - ./etc/jmx_exporter/config_kafka102.yml:/etc/jmx_exporter/config.yml
+    container_name: jmx-kafka102
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+
+  jmx-kafka103:
+    image: "sscaling/jmx-prometheus-exporter"
+    restart: unless-stopped
+    ports:
+      - "5558:5556"
+    environment:
+      CONFIG_YML: "/etc/jmx_exporter/config.yml"
+      JVM_OPTS: ${PROMETHEUS_JMX_AGENT_JVM_OPTS}
+    volumes:
+      - ./etc/jmx_exporter/config_kafka103.yml:/etc/jmx_exporter/config.yml
+    container_name: jmx-kafka103
+    depends_on:
+      - kafka-main-1
+      - kafka-main-2
+      - kafka-reserve-1
+      - kafka-reserve-2
+
+volumes:
+  zookeeper-main-cluster-data: {}
+  zookeeper-main-cluster-log: {}
+  kafka-main-1-data: {}
+  kafka-main-2-data: {}
+  zookeeper-reserve-cluster-data: {}
+  zookeeper-reserve-cluster-log: {}
+  kafka-reserve-1-data: {}
+  kafka-reserve-2-data: {}
+  hdfs-nn: {}
+  hdfs-dn: {}
